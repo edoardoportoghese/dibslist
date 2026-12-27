@@ -4,7 +4,7 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
 .in{max-width:680px;margin:auto;padding-inline:20px}
-header{padding:24px 0 8px;background:var(--top)}header h1,header label{color:inherit}header summary span,header button{color:inherit;text-decoration:underline;text-underline-offset:3px}header li{border-color:color-mix(in srgb,currentColor 25%,transparent)}
+header{padding:24px 0 8px;background:var(--top)}header h1,header label{color:inherit}header li{border-color:color-mix(in srgb,currentColor 25%,transparent)}
 h1{font-size:15px;font-weight:400;color:var(--mute);margin:0}
 h2{font-size:18px;font-weight:700;margin:32px 0 4px}
 p{margin:12px 0}ul{list-style:none;margin:0;padding:0}fieldset{border:0;padding:0;margin:0}
@@ -49,9 +49,22 @@ dialog{border:1px solid var(--rule);border-radius:8px;padding:24px;width:min(400
 [hidden]{display:none!important}
 @media(max-width:560px){.add{flex-wrap:wrap}.add input{flex:1 0 100%}.add .go{flex:1}}
 nav button{padding:12px 0 10px;color:var(--mute);font-weight:400;border-radius:0;border-bottom:2px solid transparent;margin-bottom:-1px}nav button:hover{text-decoration:none;color:var(--ink)}nav button[aria-current]{color:var(--ink);font-weight:600;border-color:var(--ink)}
-.home{color:inherit}.share{display:flex;flex-wrap:wrap;gap:4px 20px;margin:4px 0 0}.share a,.share button{display:inline-flex;align-items:center;min-height:44px;padding:0;color:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.home{color:inherit}.share{display:flex;flex-wrap:wrap;gap:8px;padding:8px 0 12px}
 a{color:var(--act)}.lead{font-size:21px;line-height:1.4;margin:4px 0 20px}.brand{font-size:40px;font-weight:700;letter-spacing:-.02em;line-height:1.1;color:var(--ink)!important}
 .create{padding-bottom:24px}.create .go{background:#1a1a1a;color:#fff;text-decoration:none}#msg{margin:8px 0 0}
 #mine li{display:flex;align-items:center;gap:12px;min-height:52px}#mine a{flex:1;overflow-wrap:anywhere;font-weight:600}
 ol{padding-left:22px}ol li{border:0;padding:4px 0}footer{color:var(--mute);font-size:14px;margin:48px 0 64px}
 @media(max-width:480px){.create form{flex-wrap:wrap}.create input{flex:1 0 100%}.create .go{flex:1}}
+/* Pulsanti nella testata: contorno, uno solo pieno */
+header .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:6px 16px;border:1.5px solid currentColor;border-radius:5px;color:inherit;font-weight:600;font-size:16px;line-height:1.2;text-decoration:none;cursor:pointer}
+header .btn.full{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+header .btn:hover{background:color-mix(in srgb,currentColor 12%,transparent)}header .btn.full:hover{background:color-mix(in srgb,var(--ink) 85%,var(--bg))}
+header summary{justify-content:space-between;padding:6px 0}header summary:hover span{text-decoration:none}
+.cl,details[open] .op{display:none}details[open] .cl{display:inline}
+header #people .btn{margin:0;min-height:40px;padding-inline:12px;font-size:15px}#people li{min-height:56px}
+header #pf button{border:1.5px solid currentColor;color:inherit;padding-inline:16px;text-decoration:none}
+.iam{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:20px 0 8px}
+#kill{color:inherit;padding-inline:0;font-weight:400;font-size:15px;text-decoration:underline;text-underline-offset:3px}
+#guests{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}#guests p{margin:0}
+@media(max-width:480px){.share .btn{flex:1;padding-inline:10px;white-space:nowrap}}
+header summary span span{color:inherit}details[open] summary .btn{background:var(--bg)}

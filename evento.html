@@ -4,22 +4,22 @@
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="icon.svg">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="style.css"></head><body>
+<link rel="stylesheet" href="style.css?v=2"></head><body>
 <header><fieldset id="evf" class="in" disabled><h1><a class="home" href="./">DibsList</a></h1>
 <input id="title" aria-label="Nome dell'evento" placeholder="Nome dell'evento" maxlength="80">
-<details id="info"><summary><div id="line">Carico…</div><span>Modifica</span></summary>
+<details id="info"><summary><div id="line">Carico…</div><span class="btn"><span class="op">Modifica</span><span class="cl">Chiudi</span></span></summary>
 <div class="two"><label>Quando<input id="when" type="datetime-local"></label><label>Dove<input id="place" maxlength="120"></label></div>
 <h2>Chi viene</h2><ul id="people"></ul>
 <p></p><form id="pf"><input id="pn" aria-label="Nome della persona" placeholder="Nome" maxlength="40"><button>Aggiungi</button></form>
-<button id="who" type="button" style="margin-left:-10px">Chi sei?</button><br><button id="kill" type="button" style="margin-left:-10px">Elimina l'evento</button></details><div class="share"><a id="wa" target="_blank" rel="noopener">Invita su WhatsApp</a><button id="link" type="button">Copia link</button></div></fieldset></header>
+<p class="iam"><span id="iam"></span><button id="who" type="button" class="btn">Chi sei?</button></p><button id="kill" type="button">Elimina l'evento per tutti</button></details><div class="share"><a id="wa" class="btn full" target="_blank" rel="noopener">Invita su WhatsApp</a><button id="link" type="button" class="btn">Copia link</button></div></fieldset></header>
 <nav><div class="in"><button type="button" data-go="lista">Lista</button><button type="button" data-go="riassunto">Riassunto</button><button type="button" data-go="soldi">Soldi</button></div></nav>
 <main class="in"><fieldset id="body" disabled>
 <section data-v="lista"><form id="tf" class="add"><input id="tn" aria-label="Cosa fare o portare" placeholder="Cosa serve o cosa porti" maxlength="120"><button value="free">Serve</button><button class="go" value="me">Lo porto io</button></form>
 <div id="empty" hidden><p>Oppure parti da una lista già pronta:</p><div id="presets"></div></div>
 <div id="cols"><div class="need"><h2 id="nf">Da assegnare</h2><ul id="free"></ul><p id="nofree">Tutto assegnato.</p></div><h2 id="nt">Assegnati</h2><ul id="taken"></ul><p id="notaken" class="mut">Nessuno ha ancora preso qualcosa.</p></div></section>
-<section data-v="riassunto"><p id="sum" role="status" style="margin-top:0"></p><ul id="recap"></ul><p><button id="copy" type="button" style="margin-left:-10px">Copia per la chat</button></p></section>
-<section data-v="soldi"><details id="sd"><summary><span>Aggiungi una spesa</span></summary><form id="sf"><label>Per cosa<input id="sw" maxlength="80"></label><div class="two"><label>Importo in euro<input id="sa" inputmode="decimal" placeholder="0,00"></label><label>Chi ha pagato<select id="sp"></select></label></div>
-<fieldset><legend>Divisa tra</legend><div class="pick" id="among"></div></fieldset><button class="go">Salva spesa</button></form></details>
+<section data-v="riassunto"><p id="sum" role="status" style="margin-top:0"></p><h2 id="ng">Chi viene</h2><div id="guests"></div><h2>Chi fa cosa</h2><ul id="recap"></ul><p><button id="copy" type="button" style="margin-left:-10px">Copia per la chat</button></p></section>
+<section data-v="soldi"><h2 style="margin-top:0">Nuova spesa</h2><form id="sf"><label>Per cosa<input id="sw" maxlength="80"></label><div class="two"><label>Importo in euro<input id="sa" inputmode="decimal" placeholder="0,00"></label><label>Chi ha pagato<select id="sp"></select></label></div>
+<fieldset><legend>Divisa tra</legend><div class="pick" id="among"></div></fieldset><button class="go">Aggiungi spesa</button></form>
 <h2>Chi deve dare a chi</h2><ul class="mon" id="debts"></ul><p id="even" class="mut"></p>
 <h2>Spese</h2><ul class="mon" id="exp"></ul><p id="tot"></p></section>
 </fieldset><p id="mode"></p></main>
@@ -85,14 +85,14 @@ let opened;
 function draw(f){
  if(!['event','people','tasks','expenses'].every(c=>got[c]))return;$('evf').disabled=$('body').disabled=false;
  for(const k of['title','when','place'])put($(k),ev[k]||'',f);
- P.sort(by);T.sort(by);S.sort(by);$('who').textContent=name(me)?`Tu sei ${name(me)}. Cambia`:'Chi sei?';
- $('people').replaceChildren(...P.map(p=>{const s=mk('li',{}),x=mk('button',{type:'button',textContent:'Togli',ariaLabel:'Togli '+p.name});
+ P.sort(by);T.sort(by);S.sort(by);$('who').textContent=name(me)?'Cambia':'Scegli chi sei';$('iam').replaceChildren(...name(me)?['Tu sei ',tag(me)]:[]);
+ $('people').replaceChildren(...P.map(p=>{const s=mk('li',{}),x=mk('button',{type:'button',className:'btn',textContent:'Togli',ariaLabel:'Togli '+p.name});
   x.onclick=()=>{if(S.some(e=>e.payer===p.id||e.among?.includes(p.id)))return toast(p.name+' compare nelle spese: elimina prima quelle.');
    const mine=T.filter(t=>t.who===p.id).map(t=>[t.id,!!t.done]);P=P.filter(a=>a.id!==p.id);del('people',p.id);mine.forEach(([i])=>setT(i,{who:'',done:false}));draw();toast(p.name+' non è più in lista',()=>{if(!P.some(a=>a.id===p.id))P.push(p);save('people',p.id,strip(p));mine.forEach(([i,done])=>setT(i,{who:p.id,done}));draw()})};
   const g=tag(p.id);if(p.id===me)g.textContent+=' (tu)';s.append(g,x);return s}));
  const w=ev.when&&new Date(ev.when).toLocaleString('it-IT',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
  $('line').textContent=[w,ev.place,P.length?P.length===1?'1 persona':P.length+' persone':''].filter(Boolean).join(', ')||'Data, luogo e persone';
- if(!opened){opened=1;if(!P.length)$('info').open=true;if(!S.length)$('sd').open=true}
+ if(!opened){opened=1;if(!P.length)$('info').open=true}
  const ids=new Set(T.map(t=>t.id)),k=P.map(p=>p.id+p.name).join();for(const[i,li]of rows)if(!ids.has(i)){li.remove();rows.delete(i)}
  const F=T.filter(t=>!name(t.who)),G=T.filter(t=>name(t.who));
  for(const[u,l]of[['free',F],['taken',G]])l.forEach((t,n)=>{let li=rows.get(t.id);if(!li)rows.set(t.id,li=row(t));if($(u).children[n]!==li)$(u).insertBefore(li,$(u).children[n]||null);
@@ -102,6 +102,7 @@ function draw(f){
  const d=T.filter(t=>t.done).length;
  $('sum').textContent=T.length?`${d} di ${T.length} fatti, ${F.length?F.length+' da assegnare':'tutti assegnati'}.`:'Aggiungi persone e cose da portare: qui vedrai chi fa cosa.';
  $('empty').hidden=!!T.length;$('cols').hidden=!T.length;$('nofree').hidden=!!F.length;$('nf').textContent='Da assegnare'+(F.length?` (${F.length})`:'');$('nt').textContent='Assegnati'+(G.length?` (${G.length})`:'');$('notaken').hidden=!!G.length;
+ $('ng').textContent='Chi viene'+(P.length?` (${P.length})`:'');$('guests').replaceChildren(...P.length?P.map(p=>tag(p.id)):[mk('p',{className:'mut',textContent:'Ancora nessuno: aggiungi le persone da Modifica, in alto.'})]);
  $('recap').replaceChildren(...groups().map(([n,l,m,i])=>{const li=mk('li',{className:m?'lack':l.length?'':'none'}),h=mk('div',{});h.append(m?mk('b',{textContent:n}):tag(i));li.append(h,mk('span',{textContent:l.length?l.map(t=>t.text+(t.done?' ✓':'')).join(', '):'Ancora niente'}));return li}));
  money()}
 const groups=()=>{const F=T.filter(t=>!name(t.who));return[...F.length?[['Da assegnare',F,1]]:[],...P.map(p=>[p.name,T.filter(t=>t.who===p.id),0,p.id])]};
@@ -111,7 +112,7 @@ $('pf').onsubmit=e=>{e.preventDefault();const v=$('pn').value.trim();if(!v)retur
 $('presets').append(...Object.keys(PRE).map(k=>{const b=mk('button',{type:'button',textContent:k});b.onclick=()=>{PRE[k].forEach((t,n)=>addT(t,n));draw()};return b}));
 for(const k of['title','when','place'])$(k).onchange=()=>{ev={...ev,[k]:$(k).value.trim()};save('event','main',ev)};
 $('copy').onclick=async()=>{const w=ev.when?new Date(ev.when).toLocaleString('it-IT',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}):'';
- const D=balance(),s=[ev.title||'Il nostro evento',[w,ev.place].filter(Boolean).join(', '),'',...groups().map(([n,l])=>`${n}: ${l.map(t=>t.text+(t.done?' ✓':'')).join(', ')||'ancora niente'}`),...D.length?['','Soldi',...D.map(([a,b,c])=>`${name(a)} dà ${eur(c)} a ${name(b)}`)]:[]].join('\n');
+ const D=balance(),s=[ev.title||'Il nostro evento',[w,ev.place].filter(Boolean).join(', '),...P.length?[`Chi viene (${P.length}): ${P.map(p=>p.name).join(', ')}`]:[],'',...groups().map(([n,l])=>`${n}: ${l.map(t=>t.text+(t.done?' ✓':'')).join(', ')||'ancora niente'}`),...D.length?['','Soldi',...D.map(([a,b,c])=>`${name(a)} dà ${eur(c)} a ${name(b)}`)]:[]].join('\n');
  try{await navigator.clipboard.writeText(s);toast('Riepilogo copiato')}catch{toast('Il browser non ha permesso la copia')}};
 const on=(c,l)=>{got[c]=1;if(c==='event')ev=l.find(e=>e.id==='main')||{};if(c==='people')P=l;if(c==='tasks')T=l;if(c==='expenses')S=l;if(c==='event')ev=strip(ev);draw()};
 const view=v=>{document.querySelectorAll('[data-v]').forEach(e=>e.hidden=e.dataset.v!==v);document.querySelectorAll('[data-go]').forEach(b=>b.dataset.go===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'))};
