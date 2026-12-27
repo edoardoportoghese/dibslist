@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><title>DibsList: chi porta cosa e chi paga, per cene e feste</title>
+<meta name="description" content="Organizza una cena, una festa o una gita: mandi un link, ognuno segna cosa porta e alla fine vedete chi deve quanto a chi. Gratis, senza registrazione.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta property="og:title" content="DibsList: chi porta cosa e chi paga"><meta property="og:description" content="Mandi un link, ognuno segna cosa porta e alla fine dividete le spese. Senza registrazione."><meta property="og:type" content="website">
+<link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css"></head><body>
+<header><div class="in create"><h1 class="brand">DibsList</h1><p class="lead">Chi porta cosa, e chi paga.</p>
+<form id="new"><input id="name" aria-label="Nome dell'evento" placeholder="Es. Cena di sabato" maxlength="80"><button class="go">Crea la lista</button></form><p id="msg" role="status">Gratis e senza registrazione, neanche per chi inviti.</p></div></header>
+<main class="in">
+<section id="recent" hidden><h2>Le tue liste su questo dispositivo</h2><ul id="mine"></ul></section>
+<h2>Come funziona</h2>
+<ol><li>Crei la lista e scrivi cosa serve, oppure parti da una già pronta per cena, grigliata, compleanno o gita.</li><li>Mandi il link nel gruppo WhatsApp. Ognuno preme "Ci penso io" o aggiunge quello che porta.</li><li>Chi spende lo segna. DibsList divide e dice chi deve dare quanto a chi.</li></ol>
+<h2>Domande</h2>
+<p><b>Bisogna installare qualcosa?</b> No, si apre dal browser del telefono o del computer.</p>
+<p><b>Chi vede la mia lista?</b> Chiunque abbia il link può vederla e modificarla. Le liste non compaiono su Google.</p>
+<p><b>I pagamenti passano da qui?</b> No. DibsList fa solo i conti, i soldi ve li date voi.</p>
+<p><b>E se perdo il link?</b> Lo ritrovi in questa pagina, sullo stesso dispositivo, oppure nella chat in cui l'hai mandato.</p>
+<footer>Nomi, cose da portare e spese che inserite sono salvati su Supabase, in Irlanda. Chi ha il link può eliminare l'evento, con tutti i suoi dati, da "Modifica". Il sito non usa pubblicità né strumenti che tracciano le visite.</footer></main>
+<script src="api.js"></script><script>
+{
+const $=i=>document.getElementById(i);
+$('new').onsubmit=async e=>{e.preventDefault();const t=$('name').value.trim(),b=$('new').querySelector('button');if(!t){$('msg').textContent='Scrivi un nome per l\'evento.';return $('name').focus()}
+ b.disabled=true;$('msg').textContent='Creo la lista…';
+ try{const k=await rpc('create_event',{p_title:t});recent.add(k,t);location.href='evento.html#'+k}
+ catch(x){$('msg').textContent=x.message==='too_many_events'?'Troppe liste create in questo momento. Riprova tra un\'ora.':'Non riesco a creare la lista. Controlla la connessione e riprova.'}finally{b.disabled=false}};
+const draw=()=>{const l=recent.all();$('recent').hidden=!l.length;$('mine').replaceChildren(...l.map(e=>{const li=document.createElement('li'),a=document.createElement('a'),b=document.createElement('button');a.href='evento.html#'+e.key;a.textContent=e.title;b.textContent='Nascondi';b.onclick=()=>{recent.remove(e.key);draw()};li.append(a,b);return li}))};
+addEventListener('pageshow',draw);
+}
+</script></body></html>

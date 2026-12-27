@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><title>DibsList</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="icon.svg">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="style.css"></head><body>
+<header><fieldset id="evf" class="in" disabled><h1><a class="home" href="./">DibsList</a></h1>
+<input id="title" aria-label="Nome dell'evento" placeholder="Nome dell'evento" maxlength="80">
+<details id="info"><summary><div id="line">Carico…</div><span>Modifica</span></summary>
+<div class="two"><label>Quando<input id="when" type="datetime-local"></label><label>Dove<input id="place" maxlength="120"></label></div>
+<h2>Chi viene</h2><ul id="people"></ul>
+<p></p><form id="pf"><input id="pn" aria-label="Nome della persona" placeholder="Nome" maxlength="40"><button>Aggiungi</button></form>
+<button id="who" type="button" style="margin-left:-10px">Chi sei?</button><br><button id="kill" type="button" style="margin-left:-10px">Elimina l'evento</button></details><div class="share"><a id="wa" target="_blank" rel="noopener">Invita su WhatsApp</a><button id="link" type="button">Copia link</button></div></fieldset></header>
+<nav><div class="in"><button type="button" data-go="lista">Lista</button><button type="button" data-go="riassunto">Riassunto</button><button type="button" data-go="soldi">Soldi</button></div></nav>
+<main class="in"><fieldset id="body" disabled>
+<section data-v="lista"><form id="tf" class="add"><input id="tn" aria-label="Cosa fare o portare" placeholder="Cosa serve o cosa porti" maxlength="120"><button value="free">Serve</button><button class="go" value="me">Lo porto io</button></form>
+<div id="empty" hidden><p>Oppure parti da una lista già pronta:</p><div id="presets"></div></div>
+<div id="cols"><div class="need"><h2 id="nf">Da assegnare</h2><ul id="free"></ul><p id="nofree">Tutto assegnato.</p></div><h2 id="nt">Assegnati</h2><ul id="taken"></ul><p id="notaken" class="mut">Nessuno ha ancora preso qualcosa.</p></div></section>
+<section data-v="riassunto"><p id="sum" role="status" style="margin-top:0"></p><ul id="recap"></ul><p><button id="copy" type="button" style="margin-left:-10px">Copia per la chat</button></p></section>
+<section data-v="soldi"><details id="sd"><summary><span>Aggiungi una spesa</span></summary><form id="sf"><label>Per cosa<input id="sw" maxlength="80"></label><div class="two"><label>Importo in euro<input id="sa" inputmode="decimal" placeholder="0,00"></label><label>Chi ha pagato<select id="sp"></select></label></div>
+<fieldset><legend>Divisa tra</legend><div class="pick" id="among"></div></fieldset><button class="go">Salva spesa</button></form></details>
+<h2>Chi deve dare a chi</h2><ul class="mon" id="debts"></ul><p id="even" class="mut"></p>
+<h2>Spese</h2><ul class="mon" id="exp"></ul><p id="tot"></p></section>
+</fieldset><p id="mode"></p></main>
+<dialog id="kd" aria-labelledby="kh"><h2 id="kh">Eliminare l'evento?</h2><p>Lista e spese spariscono per tutti e non si possono recuperare.</p><button id="ky" class="go" type="button">Elimina per tutti</button> <button id="kn" type="button">Annulla</button></dialog>
+<dialog id="dlg" aria-labelledby="dh"><h2 id="dh">Chi sei?</h2><div class="pick" id="dp"></div><form id="df"><input id="dn" aria-label="Il tuo nome" placeholder="Il tuo nome" maxlength="40"><button class="go">Sono io</button></form><p><button id="dx" type="button">Chiudi</button></p></dialog>
+<div id="toast" role="status" hidden><span></span><button>Annulla</button></div>
+<script src="api.js"></script>
+<script>
+{
+const KEY=location.hash.slice(1);
+const $=i=>document.getElementById(i),mk=(t,p)=>Object.assign(document.createElement(t),p);
+const PRE={Cena:['Primo','Secondo','Dolce','Vino e bibite','Apparecchiare','Sparecchiare'],Grigliata:['Carne','Verdure','Pane','Carbonella','Bibite e ghiaccio','Stare alla griglia'],Compleanno:['Torta','Candeline','Regalo di gruppo','Musica','Decorazioni','Bibite'],Gita:['Prima auto','Seconda auto','Pranzo al sacco','Prenotazioni','Kit di pronto soccorso']};
+let ev={},P=[],T=[],S=[],me=null,pend=null;try{me=localStorage['me:'+KEY]||null}catch{}
+let st,got={},undo,tt;
+const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const q={};
+const run=(path,f)=>q[path]=(q[path]||Promise.resolve()).then(f).catch(()=>{toast('Non salvato: controlla la connessione.');draw(true)});
+const save=(c,i,d)=>run(c+'/'+i,()=>st.set(c,i,d)),upd=(c,i,d)=>run(c+'/'+i,()=>st.upd(c,i,d)),del=(c,i)=>run(c+'/'+i,()=>st.del(c,i));
+const strip=({id,...d})=>d;
+const setT=(i,ch)=>{const t=T.find(t=>t.id===i);if(t){Object.assign(t,ch);upd('tasks',i,ch);draw()}};
+function toast(m,u){clearTimeout(tt);undo=u;$('toast').hidden=false;$('toast').children[0].textContent=m;$('toast').children[1].hidden=!u;tt=setTimeout(()=>$('toast').hidden=true,6000)}
+$('toast').children[1].onclick=()=>{undo?.();$('toast').hidden=true};
+const put=(e,v,f)=>{if((f||document.activeElement!==e)&&e.value!==v)e.value=v};
+const by=(a,b)=>(a.at||0)-(b.at||0),name=i=>P.find(p=>p.id===i)?.name,eur=c=>(c/100).toLocaleString('it-IT',{style:'currency',currency:'EUR'});
+const HUE=['#ffb9a6','#b5dcff','#bfe8b4','#f4bfe6','#ffc88f','#d3c9ff','#a9e6de','#dccfbd'];
+const paint=(e,i)=>{e.style.setProperty('--c',HUE[Math.max(0,P.findIndex(p=>p.id===i))%8]);return e},tag=i=>paint(mk('span',{className:'tag',textContent:name(i)||'?'}),i);
+const rows=new Map;
+function row(t){const li=mk('li',{className:'t'}),i=t.id,c=mk('input',{type:'checkbox',ariaLabel:'Fatto',id:'c'+i}),x=mk('input',{type:'text',ariaLabel:'Compito',maxLength:120,id:'x'+i}),w=mk('span',{className:'who tag'}),m=mk('button',{type:'button',className:'mine',textContent:'Ci penso io'}),e=mk('button',{type:'button',className:'more',textContent:'⋯',ariaLabel:'Altre opzioni',ariaExpanded:'false'}),o=mk('div',{className:'opt',hidden:true}),s=mk('select',{ariaLabel:'Chi se ne occupa',id:'s'+i}),d=mk('button',{type:'button',textContent:'Elimina'});
+ e.onclick=()=>{o.hidden=!o.hidden;e.ariaExpanded=String(!o.hidden)};const shut=()=>{o.hidden=true;e.ariaExpanded='false'};
+ c.onchange=()=>setT(i,{done:c.checked});x.onchange=()=>{const v=x.value.trim();v?setT(i,{text:v}):x.value=T.find(t=>t.id===i)?.text||''};s.onchange=()=>{shut();setT(i,s.value?{who:s.value}:{who:'',done:false})};
+ m.onclick=()=>asMe(()=>{shut();setT(i,{who:me})});
+ d.onclick=()=>{const o=T.find(t=>t.id===i);if(!o)return;T=T.filter(t=>t!==o);del('tasks',i);draw();toast('Eliminato',()=>{if(!T.some(t=>t.id===i))T.push(o);save('tasks',i,strip(o));draw()})};
+ o.append(s,d);li.append(c,x,w,m,e,o);li.r={c,x,w,s};return li}
+function setMe(i){me=i;try{localStorage['me:'+KEY]=i}catch{}$('dlg').close();const f=pend;pend=null;f?.();draw()}
+function ask(f){pend=f;$('dp').replaceChildren(...P.map(p=>{const b=mk('button',{type:'button',textContent:p.name});b.onclick=()=>setMe(p.id);return b}));$('dn').value='';$('dlg').showModal()}
+const asMe=f=>P.some(p=>p.id===me)?f():ask(f);
+$('who').onclick=()=>ask(null);$('dx').onclick=()=>$('dlg').close();$('dlg').onclose=()=>{pend=null};
+function addP(v){const o=P.find(p=>p.name.toLowerCase()===v.toLowerCase());if(o)return o.id;const p={id:id(),name:v,at:Date.now()};P.push(p);save('people',p.id,strip(p));return p.id}
+$('df').onsubmit=e=>{e.preventDefault();const v=$('dn').value.trim();if(v)setMe(addP(v))};
+const among=e=>e.among?.length?e.among:P.map(p=>p.id);
+function balance(){const B=new Map(P.map(p=>[p.id,0]));
+ for(const e of S){const a=[...among(e)].sort(),n=a.length;if(!n||!B.has(e.payer))continue;B.set(e.payer,B.get(e.payer)+e.cents);const q=Math.floor(e.cents/n),r=e.cents%n;a.forEach((i,k)=>B.set(i,(B.get(i)||0)-q-(k<r?1:0)))}
+ const D=[...B].filter(x=>x[1]<0).map(x=>[x[0],-x[1]]).sort((a,b)=>b[1]-a[1]),K=[...B].filter(x=>x[1]>0).map(x=>[...x]).sort((a,b)=>b[1]-a[1]),out=[];
+ while(D.length&&K.length){const c=Math.min(D[0][1],K[0][1]);out.push([D[0][0],K[0][0],c]);D[0][1]-=c;K[0][1]-=c;if(!D[0][1])D.shift();if(!K[0][1])K.shift()}
+ return out}
+function money(){
+ const k=P.map(p=>p.id+p.name).join();
+ if($('sp').dataset.k!==k){$('sp').dataset.k=k;const v=$('sp').value,off=new Set([...$('among').querySelectorAll('input')].filter(c=>!c.checked).map(c=>c.value));
+  $('sp').replaceChildren(new Option('Scegli',''),...P.map(p=>new Option(p.name,p.id)));$('sp').value=P.some(p=>p.id===v)?v:P.some(p=>p.id===me)?me:'';
+  $('among').replaceChildren(...P.map(p=>{const l=mk('label',{}),c=mk('input',{type:'checkbox',value:p.id,id:'a'+p.id,checked:!off.has(p.id)});l.append(c,p.name);return l}))}
+ $('tot').textContent='Totale speso: '+eur(S.filter(e=>!e.back).reduce((a,e)=>a+e.cents,0));
+ $('exp').replaceChildren(...S.map(e=>{const li=mk('li',{}),d=mk('div',{}),x=mk('button',{type:'button',textContent:'Elimina',ariaLabel:'Elimina '+e.what});
+  d.append(mk('b',{textContent:e.what}),mk('small',{textContent:e.back?`${name(e.payer)} a ${name(e.among[0])}`:`Pagato da ${name(e.payer)||'?'}, diviso tra ${e.among?.length?e.among.map(name).join(', '):'tutti'}`}));
+  x.onclick=()=>{S=S.filter(a=>a.id!==e.id);del('expenses',e.id);draw();toast('Voce eliminata',()=>{if(!S.some(a=>a.id===e.id))S.push(e);save('expenses',e.id,strip(e));draw()})};
+  li.append(d,mk('b',{textContent:eur(e.cents)}),x);return li}));
+ const D=balance();$('even').textContent=D.length?'':S.length?'Siete pari.':'Aggiungi una spesa e qui compaiono i conti.';
+ $('debts').replaceChildren(...D.map(([a,b,c])=>{const li=mk('li',{}),x=mk('button',{type:'button',textContent:'Saldato'});x.onclick=()=>{addE({what:'Rimborso',cents:c,payer:a,among:[b],back:true});draw()};const g=mk('div',{});g.append(tag(a),' dà a ',tag(b));li.append(g,mk('b',{textContent:eur(c)}),x);return li}))}
+const addE=e=>{const i=id();e={...e,at:Date.now()};S.push({...e,id:i});save('expenses',i,e)};
+$('sf').onsubmit=e=>{e.preventDefault();const w=$('sw').value.trim(),r=$('sa').value.replace(/[€\s]/g,'').replace(',','.'),c=/^\d{1,6}(\.\d{1,2})?$/.test(r)?Math.round(r*100):0,a=[...$('among').querySelectorAll('input')],y=a.filter(x=>x.checked).map(x=>x.value);
+ if(!P.length)return toast('Prima aggiungi le persone');if(!w)return toast('Scrivi per cosa è la spesa');if(!c)return toast('Scrivi un importo, ad esempio 12,50');if(!$('sp').value)return toast('Scegli chi ha pagato');if(!y.length)return toast('Scegli tra chi dividerla');
+ addE({what:w,cents:c,payer:$('sp').value,among:y.length===a.length?[]:y});$('sw').value=$('sa').value='';a.forEach(x=>x.checked=true);draw()};
+let opened;
+function draw(f){
+ if(!['event','people','tasks','expenses'].every(c=>got[c]))return;$('evf').disabled=$('body').disabled=false;
+ for(const k of['title','when','place'])put($(k),ev[k]||'',f);
+ P.sort(by);T.sort(by);S.sort(by);$('who').textContent=name(me)?`Tu sei ${name(me)}. Cambia`:'Chi sei?';
+ $('people').replaceChildren(...P.map(p=>{const s=mk('li',{}),x=mk('button',{type:'button',textContent:'Togli',ariaLabel:'Togli '+p.name});
+  x.onclick=()=>{if(S.some(e=>e.payer===p.id||e.among?.includes(p.id)))return toast(p.name+' compare nelle spese: elimina prima quelle.');
+   const mine=T.filter(t=>t.who===p.id).map(t=>[t.id,!!t.done]);P=P.filter(a=>a.id!==p.id);del('people',p.id);mine.forEach(([i])=>setT(i,{who:'',done:false}));draw();toast(p.name+' non è più in lista',()=>{if(!P.some(a=>a.id===p.id))P.push(p);save('people',p.id,strip(p));mine.forEach(([i,done])=>setT(i,{who:p.id,done}));draw()})};
+  const g=tag(p.id);if(p.id===me)g.textContent+=' (tu)';s.append(g,x);return s}));
+ const w=ev.when&&new Date(ev.when).toLocaleString('it-IT',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+ $('line').textContent=[w,ev.place,P.length?P.length===1?'1 persona':P.length+' persone':''].filter(Boolean).join(', ')||'Data, luogo e persone';
+ if(!opened){opened=1;if(!P.length)$('info').open=true;if(!S.length)$('sd').open=true}
+ const ids=new Set(T.map(t=>t.id)),k=P.map(p=>p.id+p.name).join();for(const[i,li]of rows)if(!ids.has(i)){li.remove();rows.delete(i)}
+ const F=T.filter(t=>!name(t.who)),G=T.filter(t=>name(t.who));
+ for(const[u,l]of[['free',F],['taken',G]])l.forEach((t,n)=>{let li=rows.get(t.id);if(!li)rows.set(t.id,li=row(t));if($(u).children[n]!==li)$(u).insertBefore(li,$(u).children[n]||null);
+  const{c,x,w,s}=li.r;w.textContent=name(t.who)||'';paint(w,t.who);c.checked=!!t.done;put(x,t.text||'',f);const kk=k+u;
+  if(s.dataset.k!==kk){s.dataset.k=kk;s.replaceChildren(new Option(u==='free'?'Assegna a…':'Nessuno (rimetti in lista)',''),...P.map(p=>new Option(p.name,p.id)))}
+  s.value=u==='free'?'':t.who;li.classList.toggle('done',!!t.done)});
+ const d=T.filter(t=>t.done).length;
+ $('sum').textContent=T.length?`${d} di ${T.length} fatti, ${F.length?F.length+' da assegnare':'tutti assegnati'}.`:'Aggiungi persone e cose da portare: qui vedrai chi fa cosa.';
+ $('empty').hidden=!!T.length;$('cols').hidden=!T.length;$('nofree').hidden=!!F.length;$('nf').textContent='Da assegnare'+(F.length?` (${F.length})`:'');$('nt').textContent='Assegnati'+(G.length?` (${G.length})`:'');$('notaken').hidden=!!G.length;
+ $('recap').replaceChildren(...groups().map(([n,l,m,i])=>{const li=mk('li',{className:m?'lack':l.length?'':'none'}),h=mk('div',{});h.append(m?mk('b',{textContent:n}):tag(i));li.append(h,mk('span',{textContent:l.length?l.map(t=>t.text+(t.done?' ✓':'')).join(', '):'Ancora niente'}));return li}));
+ money()}
+const groups=()=>{const F=T.filter(t=>!name(t.who));return[...F.length?[['Da assegnare',F,1]]:[],...P.map(p=>[p.name,T.filter(t=>t.who===p.id),0,p.id])]};
+const addT=(text,n=0,who='')=>{const i=id(),t={id:i,text,who,done:false,at:Date.now()+n};T.push(t);save('tasks',i,strip(t))};
+$('tf').onsubmit=e=>{e.preventDefault();const v=$('tn').value.trim();if(!v)return;const go=w=>{addT(v,0,w);$('tn').value='';draw()};e.submitter?.value==='me'?asMe(()=>go(me)):go('')};
+$('pf').onsubmit=e=>{e.preventDefault();const v=$('pn').value.trim();if(!v)return;const n=P.length;addP(v);if(P.length===n)return toast(v+' è già in lista');$('pn').value='';draw()};
+$('presets').append(...Object.keys(PRE).map(k=>{const b=mk('button',{type:'button',textContent:k});b.onclick=()=>{PRE[k].forEach((t,n)=>addT(t,n));draw()};return b}));
+for(const k of['title','when','place'])$(k).onchange=()=>{ev={...ev,[k]:$(k).value.trim()};save('event','main',ev)};
+$('copy').onclick=async()=>{const w=ev.when?new Date(ev.when).toLocaleString('it-IT',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}):'';
+ const D=balance(),s=[ev.title||'Il nostro evento',[w,ev.place].filter(Boolean).join(', '),'',...groups().map(([n,l])=>`${n}: ${l.map(t=>t.text+(t.done?' ✓':'')).join(', ')||'ancora niente'}`),...D.length?['','Soldi',...D.map(([a,b,c])=>`${name(a)} dà ${eur(c)} a ${name(b)}`)]:[]].join('\n');
+ try{await navigator.clipboard.writeText(s);toast('Riepilogo copiato')}catch{toast('Il browser non ha permesso la copia')}};
+const on=(c,l)=>{got[c]=1;if(c==='event')ev=l.find(e=>e.id==='main')||{};if(c==='people')P=l;if(c==='tasks')T=l;if(c==='expenses')S=l;if(c==='event')ev=strip(ev);draw()};
+const view=v=>{document.querySelectorAll('[data-v]').forEach(e=>e.hidden=e.dataset.v!==v);document.querySelectorAll('[data-go]').forEach(b=>b.dataset.go===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'))};
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>view(b.dataset.go));view('lista');
+addEventListener('hashchange',()=>location.reload());
+// Salvataggi in ordine; si rilegge solo quando non ce ne sono in corso, così non si torna mai indietro.
+let rev=0,busy=0,gen=0,timer,dead;
+const w=async a=>{busy++;gen++;try{await rpc(...a)}catch(e){rev=0;throw e}finally{busy--;later(busy?4000:300)}};
+st={set:(c,i,d)=>w(['put_doc',{p_key:KEY,p_coll:c,p_id:i,p_data:d}]),upd:(c,i,d)=>w(['put_doc',{p_key:KEY,p_coll:c,p_id:i,p_data:d,p_merge:true}]),del:(c,i)=>w(['del_doc',{p_key:KEY,p_coll:c,p_id:i}])};
+const later=ms=>{clearTimeout(timer);if(!dead)timer=setTimeout(pull,ms)};
+function gone(){dead=1;clearTimeout(timer);recent.remove(KEY);$('evf').disabled=$('body').disabled=true;$('line').textContent='Questo evento non esiste o è stato eliminato. Controlla il link.';document.querySelector('main').hidden=document.querySelector('nav').hidden=document.querySelector('.share').hidden=true}
+async function pull(){
+ if(busy||document.hidden)return later(4000);const g=gen;
+ try{const r=await rpc('get_event',{p_key:KEY,p_rev:rev});if(g!==gen||busy)return later(300);
+  if(r.docs){rev=r.rev;const by=c=>r.docs.filter(d=>d.c===c).map(d=>({...d.d,id:d.id}));for(const c of['event','people','tasks','expenses'])on(c,by(c));recent.add(KEY,ev.title||'Evento senza nome');document.title=(ev.title||'Evento')+' - DibsList';
+   $('wa').href='https://wa.me/?text='+encodeURIComponent(`${ev.title||'Organizziamoci'}: segna qui cosa porti\n${location.href}`)}
+  $('mode').textContent='Chi ha il link può vedere e modificare tutto. Non scriverci dati delicati.'}
+ catch(e){if(e.message==='not_found')return gone();$('mode').textContent='Non riesco a collegarmi, riprovo da solo.';if(!rev)$('line').textContent='Non riesco a collegarmi, riprovo da solo.'}
+ later(4000)}
+document.addEventListener('visibilitychange',()=>document.hidden||later(0));
+$('link').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);toast('Link copiato')}catch{toast('Copia il link dalla barra degli indirizzi')}};
+$('kill').onclick=()=>$('kd').showModal();$('kn').onclick=()=>$('kd').close();
+$('ky').onclick=async()=>{$('kd').close();try{await rpc('delete_event',{p_key:KEY});gone();$('line').textContent='Evento eliminato.'}catch{toast('Non eliminato: controlla la connessione.')}};
+/^[0-9a-f]{32}$/.test(KEY)?pull():gone();
+}
+</script></body></html>
